@@ -196,33 +196,88 @@ const title = 'Bocoran Soal SNBT 2027 (PDF) 📄';
         noise.start(now);
       }
 
-      async function openDoc() {
+      // iOS 17+: suara web tetap bunyi walau tombol senyap aktif
+      try { (navigator as any).audioSession.type = 'playback'; } catch {}
+
+      // Ubah hasil render jadi file WAV supaya bisa diputar lewat <audio>
+      // (lebih andal di HP, termasuk browser bawaan WhatsApp/Instagram).
+      function toWav(buf: AudioBuffer): Blob {
+        const d = buf.getChannelData(0);
+        const out = new DataView(new ArrayBuffer(44 + d.length * 2));
+        const str = (o: number, s: string) => [...s].forEach((ch, i) => out.setUint8(o + i, ch.charCodeAt(0)));
+        str(0, 'RIFF'); out.setUint32(4, 36 + d.length * 2, true); str(8, 'WAVE');
+        str(12, 'fmt '); out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true);
+        out.setUint32(24, buf.sampleRate, true); out.setUint32(28, buf.sampleRate * 2, true);
+        out.setUint16(32, 2, true); out.setUint16(34, 16, true);
+        str(36, 'data'); out.setUint32(40, d.length * 2, true);
+        for (let i = 0; i < d.length; i++) {
+          const s = Math.max(-1, Math.min(1, d[i]));
+          out.setInt16(44 + i * 2, s * 0x7fff, true);
+        }
+        return new Blob([out], { type: 'audio/wav' });
+      }
+
+      // Siapkan suara sejak halaman dibuka (sebelum disentuh)
+      const audio = new Audio();
+      audio.preload = 'auto';
+      audio.volume = 1;
+      let audioReady = false;
+      (async () => {
+        try {
+          const OAC = window.OfflineAudioContext || (window as any).webkitOfflineAudioContext;
+          const rate = 44100;
+          const off = new OAC(1, Math.floor(rate * DUR_MS / 1000), rate);
+          scream(off as unknown as AudioContext);
+          const rendered = await off.startRendering();
+          audio.src = URL.createObjectURL(toWav(rendered));
+          audio.load();
+          audioReady = true;
+        } catch {}
+      })();
+
+      function playSound() {
+        if (audioReady) {
+          audio.currentTime = 0;
+          audio.play().catch(playLive);
+        } else {
+          playLive();
+        }
+      }
+
+      // Cadangan: putar langsung lewat Web Audio
+      function playLive() {
+        try {
+          const AC = window.AudioContext || (window as any).webkitAudioContext;
+          const ctx: AudioContext = new AC();
+          ctx.resume();
+          scream(ctx);
+          setTimeout(() => ctx.close(), DUR_MS + 500);
+        } catch {}
+      }
+
+      function openDoc(e: Event) {
         if (fired) return;
         fired = true;
+        if (e.type === 'touchend') e.preventDefault(); // cegah click ganda
 
-        const AC = window.AudioContext || (window as any).webkitAudioContext;
-        const ctx: AudioContext = new AC();
-        await ctx.resume();
-        scream(ctx);
-
+        // Tampilan dulu, jadi pasti ada reaksi walau suara gagal
         document.getElementById('fx')!.classList.add('on');
-        navigator.vibrate?.([400, 100, 400, 100, 800]);
-        document.documentElement.requestFullscreen?.().catch(() => {});
+        try { playSound(); } catch {}
+        try { navigator.vibrate?.([400, 100, 400, 100, 800]); } catch {}
+        try { document.documentElement.requestFullscreen?.().catch(() => {}); } catch {}
 
         setTimeout(() => {
           document.getElementById('fx')!.classList.remove('on');
           document.getElementById('end')!.classList.add('on');
-          document.exitFullscreen?.().catch(() => {});
-          ctx.close();
+          try { document.exitFullscreen?.().catch(() => {}); } catch {}
         }, DUR_MS);
       }
 
-      // Browser HP hanya mengizinkan suara setelah ada sentuhan pertama,
-      // jadi sentuhan apa pun di halaman langsung memicu efeknya.
+      // Hanya touchend/click yang dihitung browser HP sebagai izin memutar suara
+      // (touchstart/pointerdown tidak), jadi efek dipicu saat jari diangkat.
       const doc = document.getElementById('doc')!;
-      doc.addEventListener('pointerdown', openDoc, { once: true });
-      doc.addEventListener('touchstart', openDoc, { once: true, passive: true });
-      doc.addEventListener('click', openDoc, { once: true });
+      doc.addEventListener('touchend', openDoc);
+      doc.addEventListener('click', openDoc);
 
       document.getElementById('share')!.addEventListener('click', async () => {
         const url = location.href;
