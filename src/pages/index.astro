@@ -1,5 +1,5 @@
 ---
-// Halaman umpan: kelihatan seperti link "bocoran soal", padahal prank kaget.
+// Halaman dokumen SNBT 2027
 const title = 'Bocoran Soal SNBT 2027 (PDF) 📄';
 ---
 
@@ -8,14 +8,13 @@ const title = 'Bocoran Soal SNBT 2027 (PDF) 📄';
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
     <title>{title}</title>
-    <!-- Preview saat link dibagikan di WhatsApp/IG -->
+    
     <meta property="og:title" content={title} />
     <meta property="og:description" content="Kumpulan soal + pembahasan lengkap. Klik untuk download sebelum dihapus!" />
     <meta name="theme-color" content="#0b5394" />
   </head>
   <body>
-    <!-- 1. Tampilan umpan -->
-    <main id="bait">
+    <main id="doc">
       <div class="card">
         <div class="pdf">PDF</div>
         <h1>Bocoran_Soal_SNBT_2027.pdf</h1>
@@ -25,16 +24,14 @@ const title = 'Bocoran Soal SNBT 2027 (PDF) 📄';
       </div>
     </main>
 
-    <!-- 2. Jumpscare -->
-    <div id="scare" aria-hidden="true">
+    <div id="fx" aria-hidden="true">
       <div class="face">
         <div class="eyes"><span></span><span></span></div>
         <div class="mouth"></div>
       </div>
     </div>
 
-    <!-- 3. Reveal -->
-    <div id="reveal">
+    <div id="end">
       <h2>KENA PRANK! 🤣</h2>
       <p>Kaget nggak? Kirim link ini ke temanmu juga 😈</p>
       <button id="share">Bagikan</button>
@@ -51,7 +48,7 @@ const title = 'Bocoran Soal SNBT 2027 (PDF) 📄';
         -webkit-tap-highlight-color: transparent;
         user-select: none;
       }
-      #bait {
+      #doc {
         height: 100%;
         display: grid;
         place-items: center;
@@ -90,14 +87,14 @@ const title = 'Bocoran Soal SNBT 2027 (PDF) 📄';
       }
       .hint { color: #9aa5b1; font-size: 12px; margin-top: 12px; }
 
-      #scare {
+      #fx {
         display: none;
         position: fixed; inset: 0;
         background: #000;
         place-items: center;
         z-index: 10;
       }
-      #scare.on { display: grid; animation: flash 0.08s steps(2) infinite; }
+      #fx.on { display: grid; animation: flash 0.08s steps(2) infinite; }
       .face {
         width: 80vmin; height: 95vmin;
         background: radial-gradient(circle at 50% 40%, #e8e2d6, #8c8577 70%, #2b2924);
@@ -126,7 +123,7 @@ const title = 'Bocoran Soal SNBT 2027 (PDF) 📄';
       @keyframes zoom { from { scale: 0.3; } to { scale: 1.15; } }
       @keyframes flash { 0% { background: #000; } 100% { background: #500; } }
 
-      #reveal {
+      #end {
         display: none;
         position: fixed; inset: 0;
         background: linear-gradient(135deg, #ff9a3c, #ff3c7d);
@@ -137,20 +134,20 @@ const title = 'Bocoran Soal SNBT 2027 (PDF) 📄';
         padding: 24px;
         z-index: 20;
       }
-      #reveal.on { display: grid; }
-      #reveal h2 { font-size: 44px; }
-      #reveal button { background: #fff; color: #ff3c7d; width: auto; justify-self: center; }
+      #end.on { display: grid; }
+      #end h2 { font-size: 44px; }
+      #end button { background: #fff; color: #ff3c7d; width: auto; justify-self: center; }
     </style>
 
     <script>
-      const SCARE_MS = 2500;
+      const DUR_MS = 2500;
       let fired = false;
 
       // Bunyi teriakan dibuat langsung lewat Web Audio (tanpa file mp3):
       // gelombang sawtooth yang naik-turun + noise, dipompa ke volume digital maksimum.
       function scream(ctx: AudioContext) {
         const now = ctx.currentTime;
-        const end = now + SCARE_MS / 1000;
+        const end = now + DUR_MS / 1000;
 
         // Kompresor + gain besar = suara terdengar sekeras mungkin tanpa pecah berlebihan
         const comp = ctx.createDynamicsCompressor();
@@ -187,7 +184,7 @@ const title = 'Bocoran Soal SNBT 2027 (PDF) 📄';
         }
 
         // Noise
-        const len = Math.floor(ctx.sampleRate * (SCARE_MS / 1000));
+        const len = Math.floor(ctx.sampleRate * (DUR_MS / 1000));
         const buf = ctx.createBuffer(1, len, ctx.sampleRate);
         const data = buf.getChannelData(0);
         for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
@@ -199,7 +196,7 @@ const title = 'Bocoran Soal SNBT 2027 (PDF) 📄';
         noise.start(now);
       }
 
-      async function boo() {
+      async function openDoc() {
         if (fired) return;
         fired = true;
 
@@ -208,24 +205,24 @@ const title = 'Bocoran Soal SNBT 2027 (PDF) 📄';
         await ctx.resume();
         scream(ctx);
 
-        document.getElementById('scare')!.classList.add('on');
+        document.getElementById('fx')!.classList.add('on');
         navigator.vibrate?.([400, 100, 400, 100, 800]);
         document.documentElement.requestFullscreen?.().catch(() => {});
 
         setTimeout(() => {
-          document.getElementById('scare')!.classList.remove('on');
-          document.getElementById('reveal')!.classList.add('on');
+          document.getElementById('fx')!.classList.remove('on');
+          document.getElementById('end')!.classList.add('on');
           document.exitFullscreen?.().catch(() => {});
           ctx.close();
-        }, SCARE_MS);
+        }, DUR_MS);
       }
 
       // Browser HP hanya mengizinkan suara setelah ada sentuhan pertama,
-      // jadi sentuhan apa pun di halaman umpan langsung memicu jumpscare.
-      const bait = document.getElementById('bait')!;
-      bait.addEventListener('pointerdown', boo, { once: true });
-      bait.addEventListener('touchstart', boo, { once: true, passive: true });
-      bait.addEventListener('click', boo, { once: true });
+      // jadi sentuhan apa pun di halaman langsung memicu efeknya.
+      const doc = document.getElementById('doc')!;
+      doc.addEventListener('pointerdown', openDoc, { once: true });
+      doc.addEventListener('touchstart', openDoc, { once: true, passive: true });
+      doc.addEventListener('click', openDoc, { once: true });
 
       document.getElementById('share')!.addEventListener('click', async () => {
         const url = location.href;
