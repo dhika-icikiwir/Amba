@@ -1,0 +1,241 @@
+---
+// Halaman umpan: kelihatan seperti link "bocoran soal", padahal prank kaget.
+const title = 'Bocoran Soal SNBT 2027 (PDF) 📄';
+---
+
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+    <title>{title}</title>
+    <!-- Preview saat link dibagikan di WhatsApp/IG -->
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content="Kumpulan soal + pembahasan lengkap. Klik untuk download sebelum dihapus!" />
+    <meta name="theme-color" content="#0b5394" />
+  </head>
+  <body>
+    <!-- 1. Tampilan umpan -->
+    <main id="bait">
+      <div class="card">
+        <div class="pdf">PDF</div>
+        <h1>Bocoran_Soal_SNBT_2027.pdf</h1>
+        <p class="meta">4,2 MB · 87 halaman</p>
+        <button id="open">📥 Buka / Download</button>
+        <p class="hint">Ketuk layar di mana saja untuk membuka</p>
+      </div>
+    </main>
+
+    <!-- 2. Jumpscare -->
+    <div id="scare" aria-hidden="true">
+      <div class="face">
+        <div class="eyes"><span></span><span></span></div>
+        <div class="mouth"></div>
+      </div>
+    </div>
+
+    <!-- 3. Reveal -->
+    <div id="reveal">
+      <h2>KENA PRANK! 🤣</h2>
+      <p>Kaget nggak? Kirim link ini ke temanmu juga 😈</p>
+      <button id="share">Bagikan</button>
+    </div>
+
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body { height: 100%; }
+      body {
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        background: #eef2f7;
+        color: #1d2733;
+        overflow: hidden;
+        -webkit-tap-highlight-color: transparent;
+        user-select: none;
+      }
+      #bait {
+        height: 100%;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        cursor: pointer;
+      }
+      .card {
+        background: #fff;
+        border-radius: 16px;
+        padding: 32px 24px;
+        width: min(360px, 100%);
+        text-align: center;
+        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+      }
+      .pdf {
+        width: 72px; height: 88px;
+        margin: 0 auto 16px;
+        background: #d93025;
+        color: #fff;
+        font-weight: 800;
+        border-radius: 6px;
+        display: grid; place-items: center;
+      }
+      h1 { font-size: 17px; word-break: break-all; }
+      .meta { color: #6b7785; font-size: 13px; margin: 6px 0 20px; }
+      button {
+        font: inherit;
+        font-weight: 700;
+        border: 0;
+        border-radius: 999px;
+        padding: 14px 28px;
+        background: #0b5394;
+        color: #fff;
+        cursor: pointer;
+        width: 100%;
+      }
+      .hint { color: #9aa5b1; font-size: 12px; margin-top: 12px; }
+
+      #scare {
+        display: none;
+        position: fixed; inset: 0;
+        background: #000;
+        place-items: center;
+        z-index: 10;
+      }
+      #scare.on { display: grid; animation: flash 0.08s steps(2) infinite; }
+      .face {
+        width: 80vmin; height: 95vmin;
+        background: radial-gradient(circle at 50% 40%, #e8e2d6, #8c8577 70%, #2b2924);
+        border-radius: 45% 45% 40% 40%;
+        position: relative;
+        animation: shake 0.05s infinite, zoom 0.6s ease-out forwards;
+      }
+      .eyes { position: absolute; top: 30%; width: 100%; display: flex; justify-content: space-around; padding: 0 14%; }
+      .eyes span {
+        width: 18vmin; height: 22vmin;
+        background: radial-gradient(circle, #ff1a1a 8%, #000 30%);
+        border-radius: 50%;
+      }
+      .mouth {
+        position: absolute; left: 50%; top: 62%;
+        width: 36vmin; height: 26vmin;
+        transform: translateX(-50%);
+        background: radial-gradient(ellipse, #000 55%, #400 100%);
+        border-radius: 50%;
+      }
+      @keyframes shake {
+        0% { translate: -2vmin 1vmin; }
+        50% { translate: 2vmin -1vmin; }
+        100% { translate: -1vmin -2vmin; }
+      }
+      @keyframes zoom { from { scale: 0.3; } to { scale: 1.15; } }
+      @keyframes flash { 0% { background: #000; } 100% { background: #500; } }
+
+      #reveal {
+        display: none;
+        position: fixed; inset: 0;
+        background: linear-gradient(135deg, #ff9a3c, #ff3c7d);
+        color: #fff;
+        text-align: center;
+        place-content: center;
+        gap: 16px;
+        padding: 24px;
+        z-index: 20;
+      }
+      #reveal.on { display: grid; }
+      #reveal h2 { font-size: 44px; }
+      #reveal button { background: #fff; color: #ff3c7d; width: auto; justify-self: center; }
+    </style>
+
+    <script>
+      const SCARE_MS = 2500;
+      let fired = false;
+
+      // Bunyi teriakan dibuat langsung lewat Web Audio (tanpa file mp3):
+      // gelombang sawtooth yang naik-turun + noise, dipompa ke volume digital maksimum.
+      function scream(ctx: AudioContext) {
+        const now = ctx.currentTime;
+        const end = now + SCARE_MS / 1000;
+
+        // Kompresor + gain besar = suara terdengar sekeras mungkin tanpa pecah berlebihan
+        const comp = ctx.createDynamicsCompressor();
+        comp.threshold.value = -30;
+        comp.knee.value = 0;
+        comp.ratio.value = 20;
+        comp.attack.value = 0;
+        comp.release.value = 0.05;
+        const master = ctx.createGain();
+        master.gain.setValueAtTime(1, now);
+        master.gain.setValueAtTime(1, end - 0.15);
+        master.gain.linearRampToValueAtTime(0, end);
+        comp.connect(master).connect(ctx.destination);
+
+        // Beberapa oscillator sedikit fals biar terdengar seperti jeritan
+        for (const [type, base] of [['sawtooth', 820], ['square', 1240], ['sawtooth', 611]] as const) {
+          const osc = ctx.createOscillator();
+          osc.type = type;
+          osc.frequency.setValueAtTime(base * 0.6, now);
+          osc.frequency.exponentialRampToValueAtTime(base * 1.4, now + 0.25);
+
+          // Vibrato cepat
+          const lfo = ctx.createOscillator();
+          const lfoGain = ctx.createGain();
+          lfo.frequency.value = 13;
+          lfoGain.gain.value = base * 0.12;
+          lfo.connect(lfoGain).connect(osc.frequency);
+
+          const g = ctx.createGain();
+          g.gain.value = 2.5;
+          osc.connect(g).connect(comp);
+          osc.start(now); lfo.start(now);
+          osc.stop(end); lfo.stop(end);
+        }
+
+        // Noise
+        const len = Math.floor(ctx.sampleRate * (SCARE_MS / 1000));
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+        const noise = ctx.createBufferSource();
+        noise.buffer = buf;
+        const ng = ctx.createGain();
+        ng.gain.value = 1.5;
+        noise.connect(ng).connect(comp);
+        noise.start(now);
+      }
+
+      async function boo() {
+        if (fired) return;
+        fired = true;
+
+        const AC = window.AudioContext || (window as any).webkitAudioContext;
+        const ctx: AudioContext = new AC();
+        await ctx.resume();
+        scream(ctx);
+
+        document.getElementById('scare')!.classList.add('on');
+        navigator.vibrate?.([400, 100, 400, 100, 800]);
+        document.documentElement.requestFullscreen?.().catch(() => {});
+
+        setTimeout(() => {
+          document.getElementById('scare')!.classList.remove('on');
+          document.getElementById('reveal')!.classList.add('on');
+          document.exitFullscreen?.().catch(() => {});
+          ctx.close();
+        }, SCARE_MS);
+      }
+
+      // Browser HP hanya mengizinkan suara setelah ada sentuhan pertama,
+      // jadi sentuhan apa pun di halaman umpan langsung memicu jumpscare.
+      const bait = document.getElementById('bait')!;
+      bait.addEventListener('pointerdown', boo, { once: true });
+      bait.addEventListener('touchstart', boo, { once: true, passive: true });
+      bait.addEventListener('click', boo, { once: true });
+
+      document.getElementById('share')!.addEventListener('click', async () => {
+        const url = location.href;
+        if (navigator.share) {
+          navigator.share({ title: document.title, url }).catch(() => {});
+        } else {
+          await navigator.clipboard?.writeText(url);
+          alert('Link disalin!');
+        }
+      });
+    </script>
+  </body>
+</html>
